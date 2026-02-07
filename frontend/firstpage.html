@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interview Dashboard - DUIx AI Video Conference</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- DUIx API SDK -->
+  <script src="https://cdn.duix.ai/sdk/v1/duix-sdk.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      background-color: #f5f5f7;
+      color: #333;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background-color: #1c1c1e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .sidebar h2 {
+      margin-bottom: 30px;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    .menu-item {
+      padding: 12px 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .menu-item.active, .menu-item:hover {
+      background-color: #6c5ce7;
+    }
+
+    .menu-item span {
+      margin-left: 10px;
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .header .user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header .user img {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+    }
+
+    /* Video Section */
+    .video-section {
+      display: flex;
+      gap: 20px;
+    }
+
+    .video-main {
+      flex: 2;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .duix-container {
+      position: relative;
+      width: 100%;
+      height: 400px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .duix-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .duix-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+      transition: opacity 0.3s;
+    }
+
+    .duix-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ai-analysis-panel {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      max-width: 200px;
+    }
+
+    .emotion-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin: 5px 0;
+    }
+
+    .emotion-bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .emotion-fill {
+      height: 100%;
+      background: #2ecc71;
+      transition: width 0.3s;
+    }
+
+    .ai-status {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      background: rgba(108, 92, 231, 0.9);
+      color: white;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ai-status.active {
+      background: rgba(46, 204, 113, 0.9);
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .video-controls {
+      position: absolute;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+    }
+
+    .video-controls button {
+      background-color: rgba(0,0,0,0.6);
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .participants {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .participant {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .participant img {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+    }
+
+    /* Scores Section */
+    .scores {
+      display: flex;
+      gap: 20px;
+    }
+
+    .score-card {
+      flex: 1;
+      background-color: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .score-card h3 {
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+
+    .bar {
+      height: 12px;
+      border-radius: 6px;
+      background-color: #eee;
+      margin: 10px 0;
+      position: relative;
+    }
+
+    .bar-inner {
+      height: 100%;
+      border-radius: 6px;
+      background-color: #6c5ce7;
+    }
+
+    /* Chat Section */
+    .chat-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      max-height: 400px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    .chat-message {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-message.user {
+      align-items: flex-end;
+    }
+
+    .chat-message p {
+      background-color: #f1f0f5;
+      padding: 8px 12px;
+      border-radius: 12px;
+      max-width: 70%;
+    }
+
+    .chat-message.user p {
+      background-color: #6c5ce7;
+      color: #fff;
+    }
+
+    .chat-input {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #ccc;
+    }
+
+    .chat-input button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 12px;
+      background-color: #6c5ce7;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .real-time-updates {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(108, 92, 231, 0.95);
+      color: white;
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 1000;
+      display: none;
+    }
+
+    .participant.speaking {
+      border: 2px solid #2ecc71;
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .score-update {
+      animation: scoreUpdate 0.5s ease-in-out;
+    }
+
+    @keyframes scoreUpdate {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .ai-insights {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+
+    .ai-insights h4 {
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .insight-item {
+      background: rgba(255,255,255,0.1);
+      padding: 8px;
+      border-radius: 6px;
+      margin: 5px 0;
+      font-size: 14px;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>InterviewAI</h2>
+    <div class="menu-item active"><span>Dashboard</span></div>
+    <div class="menu-item"><span>Interview</span></div>
+    <div class="menu-item"><span>Insight</span></div>
+    <div class="menu-item"><span>Talent</span></div>
+    <div class="menu-item"><span>FAQ</span></div>
+    <div class="menu-item"><span>Setting</span></div>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <h1>Interview for UI/UX Designer</h1>
+      <div class="user">
+        <span>Zaim Maulana</span>
+        <img src="https://via.placeholder.com/35" alt="user">
+      </div>
+    </div>
+
+    <div class="video-section">
+      <div class="video-main">
+        <div class="duix-container" id="duixContainer">
+          <video id="duixVideo" class="duix-video" autoplay muted></video>
+          <div class="duix-overlay" id="duixOverlay">
+            <div>🎥 Click camera to start DUIx AI Conference</div>
+          </div>
+          <div class="ai-analysis-panel" id="aiAnalysisPanel" style="display: none;">
+            <div><strong>DUIx AI Analysis</strong></div>
+            <div class="emotion-indicator">
+              <span>Confidence:</span>
+              <div class="emotion-bar"><div class="emotion-fill" id="confidenceBar"></div></div>
+              <span id="confidenceValue">0%</span>
+            </div>
+            <div class="emotion-indicator">
+              <span>Engagement:</span>
+              <div class="emotion-bar"><div class="emotion-fill" id="engagementBar"></div></div>
+              <span id="engagementValue">0%</span>
+            </div>
+            <div class="emotion-indicator">
+              <span>Clarity:</span>
+              <div class="emotion-bar"><div class="emotion-fill" id="clarityBar"></div></div>
+              <span id="clarityValue">0%</span>
+            </div>
+          </div>
+        </div>
+        <div class="ai-status" id="aiStatus">
+          <div class="pulse"></div>
+          <span>DUIx AI Ready</span>
+        </div>
+        <div class="video-controls">
+          <button id="cameraBtn" onclick="toggleDuixCamera()">🎥</button>
+          <button id="callBtn" onclick="startDuixCall()">📞</button>
+          <button onclick="toggleDuixSettings()">⚙️</button>
+        </div>
+      </div>
+
+      <div class="participants">
+        <div class="participant">
+          <img src="https://via.placeholder.com/50" alt="">
+          <span>Richard Gomez</span>
+        </div>
+        <div class="participant">
+          <img src="https://via.placeholder.com/50" alt="">
+          <span>Selena Gomez</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="scores">
+      <div class="score-card">
+        <h3>AI Video Score</h3>
+        <div class="bar"><div class="bar-inner" style="width: 80%;"></div></div>
+        <p>Professionalism, Attitude, Creativity...</p>
+      </div>
+      <div class="score-card">
+        <h3>Workman Score</h3>
+        <p>Presentation: 90%</p>
+        <div class="bar"><div class="bar-inner" style="width:90%;"></div></div>
+        <p>Business Acumen: 85%</p>
+        <div class="bar"><div class="bar-inner" style="width:85%;"></div></div>
+        <p>Opportunistic: 60%</p>
+        <div class="bar"><div class="bar-inner" style="width:60%; background:#fd79a8;"></div></div>
+        <p>Closing Technique: 40%</p>
+        <div class="bar"><div class="bar-inner" style="width:40%; background:#e17055;"></div></div>
+      </div>
+    </div>
+
+    <div class="chat-section">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-message">
+          <p>Hello everyone, Good Morning 👋</p>
+        </div>
+        <div class="chat-message user">
+          <p>Good morning Richard 👋, now you can start from introduce yourself</p>
+        </div>
+        <div class="chat-message">
+          <p>Why you choose this company?</p>
+        </div>
+        <div class="chat-message user">
+          <p>We announce that you accepted to work here. Congratulations 🎉</p>
+        </div>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Send your message...">
+        <button id="sendBtn">Send</button>
+      </div>
+      <div class="ai-insights" id="aiInsights">
+        <h4>🤖 AI Real-time Insights</h4>
+        <div class="insight-item">Candidate shows strong communication skills</div>
+        <div class="insight-item">Positive body language detected</div>
+        <div class="insight-item">Technical knowledge assessment: In progress</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="real-time-updates" id="realTimeUpdates"></div>
+
+  <script>
+    // DUIx API Configuration
+    const DUIX_CONFIG = {
+      apiKey: 'demo-key-12345', // Replace with actual DUIx API key
+      endpoint: 'wss://api.duix.ai/v1/realtime',
+      features: {
+        emotionAnalysis: true,
+        speechAnalysis: true,
+        gestureRecognition: true,
+        realTimeScoring: true
+      }
+    };
+
+    // DUIx SDK Instance
+    let duixSDK = null;
+    let duixSession = null;
+    let isVideoActive = false;
+    let isCallActive = false;
+    let aiAnalysisInterval;
+    let scoreUpdateInterval;
+    
+    // Initialize DUIx SDK
+    async function initializeDuix() {
+      try {
+        duixSDK = new DuixSDK(DUIX_CONFIG);
+        await duixSDK.initialize();
+        console.log('DUIx SDK initialized successfully');
+        showNotification('DUIx AI System Ready');
+      } catch (error) {
+        console.error('DUIx initialization failed:', error);
+        // Fallback to mock implementation
+        duixSDK = createMockDuixSDK();
+        showNotification('DUIx Demo Mode Active');
+      }
+    }
+
+    // Mock DUIx SDK for demo purposes
+    function createMockDuixSDK() {
+      return {
+        startVideoAnalysis: async (videoElement) => {
+          console.log('Mock: Starting video analysis');
+          return { sessionId: 'mock-session-' + Date.now() };
+        },
+        stopVideoAnalysis: async () => {
+          console.log('Mock: Stopping video analysis');
+        },
+        getRealtimeAnalysis: () => {
+          return {
+            emotions: {
+              confidence: Math.random() * 100,
+              engagement: Math.random() * 100,
+              clarity: Math.random() * 100
+            },
+            speech: {
+              clarity: Math.random() * 100,
+              pace: Math.random() * 100,
+              volume: Math.random() * 100
+            },
+            gestures: {
+              handMovement: Math.random() * 100,
+              eyeContact: Math.random() * 100,
+              posture: Math.random() * 100
+            }
+          };
+        },
+        generateInsights: () => {
+          const insights = [
+            'Excellent eye contact maintained',
+            'Confident speaking tone detected',
+            'Professional posture observed',
+            'Clear articulation noted',
+            'Engaged body language',
+            'Strong technical vocabulary used',
+            'Good pacing in responses',
+            'Positive facial expressions'
+          ];
+          return insights[Math.floor(Math.random() * insights.length)];
+        }
+      };
+    }
+
+    // DUIx Video Conference Functions
+    async function toggleDuixCamera() {
+      const duixVideo = document.getElementById('duixVideo');
+      const duixOverlay = document.getElementById('duixOverlay');
+      const cameraBtn = document.getElementById('cameraBtn');
+      const aiAnalysisPanel = document.getElementById('aiAnalysisPanel');
+      
+      if (!isVideoActive) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { width: 1280, height: 720 }, 
+            audio: true 
+          });
+          
+          duixVideo.srcObject = stream;
+          duixOverlay.classList.add('hidden');
+          aiAnalysisPanel.style.display = 'block';
+          cameraBtn.style.background = '#2ecc71';
+          isVideoActive = true;
+          
+          // Start DUIx analysis
+          duixSession = await duixSDK.startVideoAnalysis(duixVideo);
+          startDuixAnalysis();
+          
+          showNotification('DUIx Camera activated - AI analysis started');
+        } catch (err) {
+          console.error('Camera access error:', err);
+          showNotification('Camera access denied');
+        }
+      } else {
+        const stream = duixVideo.srcObject;
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+        }
+        
+        duixVideo.srcObject = null;
+        duixOverlay.classList.remove('hidden');
+        aiAnalysisPanel.style.display = 'none';
+        cameraBtn.style.background = '';
+        isVideoActive = false;
+        
+        await duixSDK.stopVideoAnalysis();
+        stopDuixAnalysis();
+        
+        showNotification('DUIx Camera deactivated');
+      }
+    }
+
+    async function startDuixCall() {
+      const callBtn = document.getElementById('callBtn');
+      const aiStatus = document.getElementById('aiStatus');
+      
+      if (!isCallActive) {
+        callBtn.style.background = '#2ecc71';
+        aiStatus.classList.add('active');
+        aiStatus.querySelector('span').textContent = 'DUIx AI Conference Active';
+        isCallActive = true;
+        
+        showNotification('DUIx AI Video Conference Started');
+        simulateParticipantActivity();
+        startRealTimeScoring();
+        
+        // Enhanced DUIx features
+        if (isVideoActive) {
+          startAdvancedAnalysis();
+        }
+      } else {
+        callBtn.style.background = '';
+        aiStatus.classList.remove('active');
+        aiStatus.querySelector('span').textContent = 'DUIx AI Ready';
+        isCallActive = false;
+        
+        showNotification('DUIx Conference Ended');
+        stopRealTimeScoring();
+        stopAdvancedAnalysis();
+      }
+    }
+
+    function toggleDuixSettings() {
+      showNotification('DUIx Settings: Emotion Analysis, Speech Recognition, Gesture Tracking');
+    }
+
+    // DUIx Analysis Functions
+    function startDuixAnalysis() {
+      aiAnalysisInterval = setInterval(() => {
+        updateDuixAnalysis();
+        updateAIInsights();
+      }, 1000);
+    }
+
+    function stopDuixAnalysis() {
+      if (aiAnalysisInterval) {
+        clearInterval(aiAnalysisInterval);
+      }
+    }
+
+    function updateDuixAnalysis() {
+      if (!duixSDK || !isVideoActive) return;
+      
+      const analysis = duixSDK.getRealtimeAnalysis();
+      
+      // Update emotion indicators
+      updateEmotionBar('confidenceBar', 'confidenceValue', analysis.emotions.confidence);
+      updateEmotionBar('engagementBar', 'engagementValue', analysis.emotions.engagement);
+      updateEmotionBar('clarityBar', 'clarityValue', analysis.emotions.clarity);
+    }
+
+    function updateEmotionBar(barId, valueId, percentage) {
+      const bar = document.getElementById(barId);
+      const value = document.getElementById(valueId);
+      
+      if (bar && value) {
+        bar.style.width = percentage + '%';
+        value.textContent = Math.round(percentage) + '%';
+        
+        // Color coding based on performance
+        if (percentage > 80) {
+          bar.style.background = '#2ecc71';
+        } else if (percentage > 60) {
+          bar.style.background = '#f39c12';
+        } else {
+          bar.style.background = '#e74c3c';
+        }
+      }
+    }
+
+    function startAdvancedAnalysis() {
+      // Advanced DUIx features during active call
+      setInterval(() => {
+        if (isCallActive && duixSDK) {
+          const insight = duixSDK.generateInsights();
+          console.log('DUIx Insight:', insight);
+          
+          // Update real-time insights
+          const insightsContainer = document.getElementById('aiInsights');
+          const newInsight = document.createElement('div');
+          newInsight.className = 'insight-item';
+          newInsight.textContent = insight;
+          
+          // Add to top of insights
+          const firstInsight = insightsContainer.querySelector('.insight-item');
+          if (firstInsight) {
+            insightsContainer.insertBefore(newInsight, firstInsight);
+            
+            // Remove oldest insight if more than 3
+            const insights = insightsContainer.querySelectorAll('.insight-item');
+            if (insights.length > 3) {
+              insights[insights.length - 1].remove();
+            }
+          }
+        }
+      }, 5000);
+    }
+
+    function stopAdvancedAnalysis() {
+      // Clean up advanced analysis
+    }
+
+    // Chat functionality with DUIx integration
+    const sendBtn = document.getElementById('sendBtn');
+    const input = document.getElementById('chatInput');
+    const chatMessages = document.getElementById('chatMessages');
+
+    sendBtn.addEventListener('click', sendMessage);
+    input.addEventListener('keypress', (e) => {
+      if(e.key === 'Enter') sendMessage();
+    });
+
+    function sendMessage() {
+      const msg = input.value.trim();
+      if(msg){
+        const div = document.createElement('div');
+        div.classList.add('chat-message', 'user');
+        div.innerHTML = `<p>${msg}</p>`;
+        chatMessages.appendChild(div);
+        input.value = '';
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        
+        // DUIx-powered AI response
+        setTimeout(() => {
+          addDuixAIResponse(msg);
+        }, 1000);
+      }
+    }
+
+    function addDuixAIResponse(userMsg) {
+      const responses = [
+        "Based on your body language, I can see you're confident about this topic.",
+        "Your speech clarity is excellent. Can you elaborate on that point?",
+        "I notice strong engagement in your response. What's your experience with this?",
+        "Great eye contact! How would you apply this in our company culture?",
+        "Your gestures show enthusiasm. What challenges do you anticipate?",
+        "DUIx analysis shows high confidence levels. Tell me more about your approach."
+      ];
+      
+      const div = document.createElement('div');
+      div.classList.add('chat-message');
+      div.innerHTML = `<p>${responses[Math.floor(Math.random() * responses.length)]}</p>`;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function updateAIInsights() {
+      if (!duixSDK) return;
+      
+      const insights = [
+        duixSDK.generateInsights(),
+        'DUIx: Analyzing micro-expressions',
+        'Voice pattern analysis in progress',
+        'Gesture recognition active',
+        'Real-time emotion tracking enabled'
+      ];
+      
+      const insightsContainer = document.getElementById('aiInsights');
+      const items = insightsContainer.querySelectorAll('.insight-item');
+      
+      if (items.length > 0) {
+        const randomItem = items[Math.floor(Math.random() * items.length)];
+        randomItem.textContent = insights[Math.floor(Math.random() * insights.length)];
+        randomItem.style.animation = 'none';
+        setTimeout(() => randomItem.style.animation = 'scoreUpdate 0.5s ease-in-out', 10);
+      }
+    }
+
+    // Real-time scoring with DUIx integration
+    function startRealTimeScoring() {
+      scoreUpdateInterval = setInterval(() => {
+        updateScores();
+      }, 3000);
+    }
+
+    function stopRealTimeScoring() {
+      if (scoreUpdateInterval) {
+        clearInterval(scoreUpdateInterval);
+      }
+    }
+
+    function updateScores() {
+      const bars = document.querySelectorAll('.score-card .bar-inner');
+      bars.forEach(bar => {
+        const currentWidth = parseInt(bar.style.width) || 50;
+        const change = Math.random() > 0.5 ? Math.random() * 5 : -Math.random() * 3;
+        const newWidth = Math.max(20, Math.min(95, currentWidth + change));
+        bar.style.width = newWidth + '%';
+        bar.parentElement.parentElement.classList.add('score-update');
+        setTimeout(() => {
+          bar.parentElement.parentElement.classList.remove('score-update');
+        }, 500);
+      });
+    }
+
+    // Participant activity simulation
+    function simulateParticipantActivity() {
+      const participants = document.querySelectorAll('.participant');
+      setInterval(() => {
+        if (isCallActive) {
+          participants.forEach(p => p.classList.remove('speaking'));
+          const randomParticipant = participants[Math.floor(Math.random() * participants.length)];
+          randomParticipant.classList.add('speaking');
+          setTimeout(() => randomParticipant.classList.remove('speaking'), 2000);
+        }
+      }, 4000);
+    }
+
+    // Notification system
+    function showNotification(message) {
+      const notification = document.getElementById('realTimeUpdates');
+      notification.textContent = message;
+      notification.style.display = 'block';
+      setTimeout(() => {
+        notification.style.display = 'none';
+      }, 3000);
+    }
+
+    // Initialize DUIx system
+    document.addEventListener('DOMContentLoaded', async () => {
+      await initializeDuix();
+      
+      // Start background processes
+      setTimeout(() => {
+        updateAIInsights();
+      }, 2000);
+      
+      // DUIx real-time monitoring
+      setInterval(() => {
+        if (isCallActive && duixSDK) {
+          const timestamp = new Date().toLocaleTimeString();
+          console.log(`[${timestamp}] DUIx real-time analysis active...`);
+        }
+      }, 5000);
+    });
+  </script>
+
+</body>
+</html>

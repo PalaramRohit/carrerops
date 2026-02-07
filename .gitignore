@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Node/Web
+node_modules/
+dist/
+.DS_Store
+
+# Large files
+*.log
+*.png
+!frontend/fee79ef6-f680-42d8-a2d4-0bb07c955ecc.png

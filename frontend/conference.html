@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time AI Video Conference</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: rgba(28, 28, 30, 0.95);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .sidebar h2 {
+      margin-bottom: 30px;
+      font-size: 20px;
+      text-align: center;
+      color: #6c5ce7;
+    }
+
+    .menu-item {
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      transition: all 0.3s;
+    }
+
+    .menu-item.active, .menu-item:hover {
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.1);
+      padding: 15px 20px;
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .conference-container {
+      display: flex;
+      gap: 20px;
+      height: 500px;
+    }
+
+    .video-main {
+      flex: 2;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .local-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .video-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .video-overlay.hidden {
+      display: none;
+    }
+
+    .start-btn {
+      padding: 15px 30px;
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+      color: white;
+      border: none;
+      border-radius: 25px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+
+    .start-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .video-controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 15px;
+    }
+
+    .control-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .control-btn:hover {
+      background: rgba(108, 92, 231, 0.8);
+    }
+
+    .control-btn.active {
+      background: #2ecc71;
+    }
+
+    .participants-panel {
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .participants-panel h3 {
+      color: white;
+      margin-bottom: 15px;
+    }
+
+    .participant {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: white;
+    }
+
+    .participant.speaking {
+      background: rgba(46, 204, 113, 0.3);
+      border: 2px solid #2ecc71;
+    }
+
+    .participant-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+    }
+
+    .metrics-section {
+      display: flex;
+      gap: 20px;
+      height: 300px;
+    }
+
+    .score-panel {
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .score-panel h3 {
+      color: white;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .score-item {
+      margin-bottom: 15px;
+    }
+
+    .score-label {
+      color: rgba(255,255,255,0.8);
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .score-bar {
+      height: 8px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #6c5ce7, #a29bfe);
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    .score-value {
+      color: white;
+      font-weight: bold;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .realtime-panel {
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .realtime-panel h3 {
+      color: white;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .realtime-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 8px;
+    }
+
+    .realtime-item {
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 6px;
+      color: white;
+      font-size: 14px;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-indicator {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 10px 20px;
+      background: rgba(108, 92, 231, 0.9);
+      color: white;
+      border-radius: 25px;
+      font-size: 14px;
+      z-index: 1000;
+      display: none;
+    }
+
+    .status-indicator.show {
+      display: block;
+      animation: fadeInOut 3s ease;
+    }
+
+    @keyframes fadeInOut {
+      0%, 100% { opacity: 0; }
+      10%, 90% { opacity: 1; }
+    }
+
+    .connection-status {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .connection-status.connected {
+      background: rgba(46, 204, 113, 0.9);
+      color: white;
+    }
+
+    .connection-status.connecting {
+      background: rgba(241, 196, 15, 0.9);
+      color: white;
+    }
+
+    .connection-status.disconnected {
+      background: rgba(231, 76, 60, 0.9);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>🎥 AI Conference</h2>
+    <div class="menu-item active">📊 Dashboard</div>
+    <div class="menu-item">🎯 Interview</div>
+    <div class="menu-item">📈 Analytics</div>
+    <div class="menu-item">👥 Participants</div>
+    <div class="menu-item">⚙️ Settings</div>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <h1>Real-Time AI Video Conference</h1>
+      <div style="color: rgba(255,255,255,0.8);">
+        <span id="currentTime"></span>
+      </div>
+    </div>
+
+    <div class="conference-container">
+      <div class="video-main">
+        <video id="localVideo" class="local-video" autoplay muted playsinline></video>
+        <div class="video-overlay" id="videoOverlay">
+          <div>🎥 Ready to start AI-powered video conference</div>
+          <button class="start-btn" onclick="startConference()">Start Conference</button>
+        </div>
+        <div class="connection-status disconnected" id="connectionStatus">Disconnected</div>
+        <div class="video-controls" id="videoControls" style="display: none;">
+          <button class="control-btn" id="micBtn" onclick="toggleMic()">🎤</button>
+          <button class="control-btn" id="cameraBtn" onclick="toggleCamera()">📹</button>
+          <button class="control-btn" onclick="endConference()">📞</button>
+        </div>
+      </div>
+
+      <div class="participants-panel">
+        <h3>Participants (3)</h3>
+        <div class="participant" id="participant1">
+          <div class="participant-avatar">JD</div>
+          <div>
+            <div>John Doe</div>
+            <div style="font-size: 12px; opacity: 0.7;">Interviewer</div>
+          </div>
+        </div>
+        <div class="participant" id="participant2">
+          <div class="participant-avatar">SM</div>
+          <div>
+            <div>Sarah Miller</div>
+            <div style="font-size: 12px; opacity: 0.7;">HR Manager</div>
+          </div>
+        </div>
+        <div class="participant" id="participant3">
+          <div class="participant-avatar">You</div>
+          <div>
+            <div>You</div>
+            <div style="font-size: 12px; opacity: 0.7;">Candidate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics-section">
+      <div class="score-panel">
+        <h3>🤖 AI Scores</h3>
+        <div class="score-item">
+          <div class="score-label">Communication</div>
+          <div class="score-bar"><div class="score-fill" id="commScore"></div></div>
+          <div class="score-value" id="commValue">0%</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">Confidence</div>
+          <div class="score-bar"><div class="score-fill" id="confScore"></div></div>
+          <div class="score-value" id="confValue">0%</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">Engagement</div>
+          <div class="score-bar"><div class="score-fill" id="engScore"></div></div>
+          <div class="score-value" id="engValue">0%</div>
+        </div>
+      </div>
+
+      <div class="score-panel">
+        <h3>👔 Professional Scores</h3>
+        <div class="score-item">
+          <div class="score-label">Presentation</div>
+          <div class="score-bar"><div class="score-fill" id="presScore"></div></div>
+          <div class="score-value" id="presValue">0%</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">Technical Skills</div>
+          <div class="score-bar"><div class="score-fill" id="techScore"></div></div>
+          <div class="score-value" id="techValue">0%</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">Problem Solving</div>
+          <div class="score-bar"><div class="score-fill" id="probScore"></div></div>
+          <div class="score-value" id="probValue">0%</div>
+        </div>
+      </div>
+
+      <div class="realtime-panel">
+        <h3>🔄 Real-Time Analysis</h3>
+        <div class="realtime-feed" id="realtimeFeed">
+          <div class="realtime-item">System initialized - Ready for analysis</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-indicator" id="statusIndicator"></div>
+
+  <script>
+    // Global variables
+    let localStream = null;
+    let isConferenceActive = false;
+    let isMicOn = true;
+    let isCameraOn = true;
+    let analysisInterval = null;
+    let participantInterval = null;
+    let websocket = null;
+    let sessionId = null;
+
+    // Backend configuration
+    const BACKEND_CONFIG = {
+      websocket: 'ws://localhost:8765',
+      api: 'http://localhost:8080/api'
+    };
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      updateTime();
+      setInterval(updateTime, 1000);
+      connectToBackend();
+    });
+
+    function updateTime() {
+      document.getElementById('currentTime').textContent = new Date().toLocaleTimeString();
+    }
+
+    // Backend connection
+    async function connectToBackend() {
+      showStatus('Connecting to AI backend...');
+      
+      try {
+        // Check backend health
+        const response = await fetch(`${BACKEND_CONFIG.api}/health`);
+        const health = await response.json();
+        
+        if (health.status === 'healthy') {
+          document.getElementById('connectionStatus').textContent = 'Connected';
+          document.getElementById('connectionStatus').className = 'connection-status connected';
+          showStatus('Connected to AI analysis server');
+          addRealtimeItem('🔗 Connected to backend analysis server');
+          addRealtimeItem(`🤖 AI Features: ${health.features.join(', ')}`);
+        }
+      } catch (error) {
+        console.error('Backend connection failed:', error);
+        document.getElementById('connectionStatus').textContent = 'Backend Offline';
+        document.getElementById('connectionStatus').className = 'connection-status disconnected';
+        showStatus('Backend offline - Using demo mode');
+        addRealtimeItem('⚠️ Backend offline - Demo mode active');
+      }
+    }
+
+    // WebSocket connection
+    function connectWebSocket() {
+      try {
+        websocket = new WebSocket(BACKEND_CONFIG.websocket);
+        
+        websocket.onopen = () => {
+          console.log('WebSocket connected');
+          addRealtimeItem('🔌 Real-time connection established');
+          
+          // Start session
+          websocket.send(JSON.stringify({
+            action: 'start_session',
+            timestamp: new Date().toISOString()
+          }));
+        };
+        
+        websocket.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          handleBackendMessage(data);
+        };
+        
+        websocket.onclose = () => {
+          console.log('WebSocket disconnected');
+          addRealtimeItem('🔌 Real-time connection lost');
+        };
+        
+        websocket.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          addRealtimeItem('❌ WebSocket connection error');
+        };
+        
+      } catch (error) {
+        console.error('WebSocket connection failed:', error);
+        addRealtimeItem('❌ Failed to establish real-time connection');
+      }
+    }
+
+    function handleBackendMessage(data) {
+      if (data.status === 'session_started') {
+        sessionId = data.session_id;
+        addRealtimeItem(`🎯 Session started: ${sessionId}`);
+      }
+      
+      if (data.type === 'periodic_update' && data.scores) {
+        updateScoresFromBackend(data.scores);
+        
+        if (data.insights && data.insights.length > 0) {
+          data.insights.forEach(insight => {
+            addRealtimeItem(`🧠 ${insight}`);
+          });
+        }
+        
+        if (data.analysis) {
+          addRealtimeItem(`😊 Emotion: ${data.analysis.emotion}`);
+          addRealtimeItem(`🗣️ Speech Quality: ${Math.round(data.analysis.speech_quality)}%`);
+          addRealtimeItem(`👁️ Eye Contact: ${Math.round(data.analysis.eye_contact)}%`);
+        }
+      }
+    }
+
+    function updateScoresFromBackend(scores) {
+      const mapping = {
+        communication: 'comm',
+        confidence: 'conf',
+        engagement: 'eng',
+        presentation: 'pres',
+        technical: 'tech',
+        problem_solving: 'prob'
+      };
+      
+      Object.keys(mapping).forEach(backendKey => {
+        const frontendKey = mapping[backendKey];
+        const value = Math.round(scores[backendKey] || 0);
+        
+        document.getElementById(frontendKey + 'Score').style.width = value + '%';
+        document.getElementById(frontendKey + 'Value').textContent = value + '%';
+      });
+    }
+
+    // Conference management
+    async function startConference() {
+      try {
+        showStatus('Starting video conference...');
+        
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 1280, height: 720 },
+          audio: true
+        });
+
+        const videoElement = document.getElementById('localVideo');
+        videoElement.srcObject = localStream;
+        
+        document.getElementById('videoOverlay').classList.add('hidden');
+        document.getElementById('videoControls').style.display = 'flex';
+        
+        isConferenceActive = true;
+        
+        // Connect to backend for real-time analysis
+        connectWebSocket();
+        
+        startParticipantSimulation();
+        
+        showStatus('Conference started - AI analysis active');
+        addRealtimeItem('🎥 Video conference started');
+        addRealtimeItem('🤖 AI analysis engine activated');
+        
+        // Start sending video frames to backend (simulated)
+        startFrameAnalysis();
+        
+      } catch (error) {
+        console.error('Error starting conference:', error);
+        showStatus('Failed to start conference - Check camera permissions');
+      }
+    }
+
+    function startFrameAnalysis() {
+      if (websocket && websocket.readyState === WebSocket.OPEN) {
+        setInterval(() => {
+          if (isConferenceActive && websocket.readyState === WebSocket.OPEN) {
+            // Simulate sending frame data
+            websocket.send(JSON.stringify({
+              action: 'analyze_frame',
+              session_id: sessionId,
+              frame_data: {
+                timestamp: Date.now(),
+                quality: 'high',
+                resolution: '1280x720'
+              }
+            }));
+          }
+        }, 3000);
+      }
+    }
+
+    function endConference() {
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+      
+      if (websocket) {
+        websocket.send(JSON.stringify({
+          action: 'end_session',
+          session_id: sessionId
+        }));
+        websocket.close();
+        websocket = null;
+      }
+      
+      document.getElementById('videoOverlay').classList.remove('hidden');
+      document.getElementById('videoControls').style.display = 'none';
+      document.getElementById('connectionStatus').textContent = 'Disconnected';
+      document.getElementById('connectionStatus').className = 'connection-status disconnected';
+      
+      isConferenceActive = false;
+      stopParticipantSimulation();
+      resetScores();
+      
+      showStatus('Conference ended');
+      addRealtimeItem('📞 Conference ended');
+      addRealtimeItem('📊 Final analysis saved to backend');
+    }
+
+    function toggleMic() {
+      if (localStream) {
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack) {
+          audioTrack.enabled = !audioTrack.enabled;
+          isMicOn = audioTrack.enabled;
+          
+          const micBtn = document.getElementById('micBtn');
+          micBtn.textContent = isMicOn ? '🎤' : '🔇';
+          micBtn.classList.toggle('active', isMicOn);
+          
+          showStatus(isMicOn ? 'Microphone enabled' : 'Microphone muted');
+          addRealtimeItem(`🎤 Microphone ${isMicOn ? 'enabled' : 'muted'}`);
+          
+          // Notify backend
+          if (websocket && websocket.readyState === WebSocket.OPEN) {
+            websocket.send(JSON.stringify({
+              action: 'audio_toggle',
+              session_id: sessionId,
+              enabled: isMicOn
+            }));
+          }
+        }
+      }
+    }
+
+    function toggleCamera() {
+      if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (videoTrack) {
+          videoTrack.enabled = !videoTrack.enabled;
+          isCameraOn = videoTrack.enabled;
+          
+          const cameraBtn = document.getElementById('cameraBtn');
+          cameraBtn.textContent = isCameraOn ? '📹' : '📷';
+          cameraBtn.classList.toggle('active', isCameraOn);
+          
+          showStatus(isCameraOn ? 'Camera enabled' : 'Camera disabled');
+          addRealtimeItem(`📹 Camera ${isCameraOn ? 'enabled' : 'disabled'}`);
+          
+          // Notify backend
+          if (websocket && websocket.readyState === WebSocket.OPEN) {
+            websocket.send(JSON.stringify({
+              action: 'video_toggle',
+              session_id: sessionId,
+              enabled: isCameraOn
+            }));
+          }
+        }
+      }
+    }
+
+    function resetScores() {
+      const scoreIds = ['comm', 'conf', 'eng', 'pres', 'tech', 'prob'];
+      scoreIds.forEach(id => {
+        document.getElementById(id + 'Score').style.width = '0%';
+        document.getElementById(id + 'Value').textContent = '0%';
+      });
+    }
+
+    // Participant simulation
+    function startParticipantSimulation() {
+      participantInterval = setInterval(() => {
+        if (isConferenceActive) {
+          simulateParticipantActivity();
+        }
+      }, 4000);
+    }
+
+    function stopParticipantSimulation() {
+      if (participantInterval) {
+        clearInterval(participantInterval);
+        participantInterval = null;
+      }
+      
+      // Remove speaking indicators
+      document.querySelectorAll('.participant').forEach(p => {
+        p.classList.remove('speaking');
+      });
+    }
+
+    function simulateParticipantActivity() {
+      const participants = document.querySelectorAll('.participant');
+      participants.forEach(p => p.classList.remove('speaking'));
+      
+      const randomParticipant = participants[Math.floor(Math.random() * participants.length)];
+      randomParticipant.classList.add('speaking');
+      
+      const names = ['John Doe', 'Sarah Miller', 'You'];
+      const speakerName = randomParticipant.querySelector('div > div').textContent;
+      addRealtimeItem(`🗣️ ${speakerName} is speaking`);
+      
+      setTimeout(() => {
+        randomParticipant.classList.remove('speaking');
+      }, 3000);
+    }
+
+    // UI helpers
+    function showStatus(message) {
+      const indicator = document.getElementById('statusIndicator');
+      indicator.textContent = message;
+      indicator.classList.add('show');
+      
+      setTimeout(() => {
+        indicator.classList.remove('show');
+      }, 3000);
+    }
+
+    function addRealtimeItem(message) {
+      const feed = document.getElementById('realtimeFeed');
+      const item = document.createElement('div');
+      item.className = 'realtime-item';
+      item.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+      
+      feed.insertBefore(item, feed.firstChild);
+      
+      // Keep only last 15 items
+      while (feed.children.length > 15) {
+        feed.removeChild(feed.lastChild);
+      }
+      
+      // Auto scroll to top
+      feed.scrollTop = 0;
+    }
+
+    // Health check
+    setInterval(async () => {
+      try {
+        const response = await fetch(`${BACKEND_CONFIG.api}/status`);
+        const status = await response.json();
+        
+        if (status.status === 'online') {
+          document.getElementById('connectionStatus').textContent = 'Connected';
+          document.getElementById('connectionStatus').className = 'connection-status connected';
+        }
+      } catch (error) {
+        document.getElementById('connectionStatus').textContent = 'Backend Offline';
+        document.getElementById('connectionStatus').className = 'connection-status disconnected';
+      }
+    }, 10000); // Check every 10 seconds
+  </script>
+</body>
+</html>

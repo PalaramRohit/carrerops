@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+google-generativeai
+requests
+motor
+passlib[bcrypt]
+python-jose[cryptography]
+python-multipart
+httpx

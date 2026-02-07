@@ -1,0 +1,102 @@
+# Backend Functionality Overview
+
+====================================================
+CORE COMPONENTS
+====================================================
+
+1) ORCHESTRATOR (Controller & Verifier)
+2) GEMINI LLM (Conversation / Voice)
+3) LLAMA 8B LLM (Behavioural Evaluation)
+4) LLAMA 70B LLM (Technical Evaluation)
+5) AUTH MODULE (Login / Register ONLY)
+6) DATABASE / MEMORY LAYER (Optional)
+
+====================================================
+FUNCTIONALITY OF EACH LLM
+====================================================
+
+LLM 1 — GEMINI (Frontend / Voice)
+--------------------------------
+- **Model**: Google Gemini 1.5 Flash.
+- **Purpose**: Handles all user-facing conversation.
+- **Responsibilities**:
+  - Acts as HR Recruiter, Tech Lead, or Engineering Manager.
+  - Converts orchestrator instructions into natural language.
+- **Restrictions**:
+  - MUST NOT evaluate answers.
+  - MUST NOT score candidates.
+  - MUST NOT control interview flow.
+  - MUST NOT access database.
+
+LLM 2 — LLAMA 8B (Behavioural Evaluator)
+---------------------------------------
+- **Model**: llama-3.1-8b (via Cerebras).
+- **Purpose**: Behavioural and communication evaluation (Phase 1 & 3).
+- **Responsibilities**:
+  - Evaluate clarity, confidence, structure, STAR method.
+  - Output STRICT JSON signals only.
+- **Restrictions**:
+  - MUST NOT talk to user.
+  - MUST NOT decide progression.
+  - MUST NOT store data.
+
+LLM 3 — LLAMA 70B (Technical Evaluator)
+--------------------------------------
+- **Model**: llama-3.3-70b (via Cerebras).
+- **Purpose**: Technical depth and correctness evaluation (Phase 2).
+- **Responsibilities**:
+  - Evaluate technical accuracy, depth, explanation quality.
+  - Output STRICT JSON signals only.
+- **Restrictions**:
+  - MUST NOT talk to user.
+  - MUST NOT control interview flow.
+  - MUST NOT access database.
+
+====================================================
+AUTHORIZATION (LOGIN / REGISTER ONLY)
+====================================================
+- Authorization is LIMITED strictly to User Registration and Login.
+- **Role**: Creates identity and issues tokens.
+- **Restrictions**:
+  - DOES NOT influence interview logic.
+  - DOES NOT gate interview progression.
+  - DOES NOT affect LLM routing.
+- **Guest Mode**: If Auth is disabled, system uses session_id.
+
+====================================================
+DATABASE / MEMORY SETUP
+====================================================
+The system supports two modes:
+
+MODE 1 — IN-MEMORY (DEFAULT)
+----------------------------
+- Interview session stored in RAM.
+- Used for demos and hackathons.
+- Data cleared on refresh or restart.
+
+MODE 2 — DATABASE (OPTIONAL)
+----------------------------
+- Stores Users, Sessions, Messages, and Scores.
+- Persistence is OPTIONAL.
+- Critical logic does NOT depend on DB availability.
+
+====================================================
+ORCHESTRATOR LOGIC (THE BRAIN)
+====================================================
+- **Role**: The central state machine.
+- **On Every Request**:
+  1. Loads session state (memory or DB).
+  2. RE-VERIFIES current phase and rules.
+  3. DECIDES next action.
+  4. ROUTES to correct LLM.
+- **Principle**: No LLM is allowed to assume previous context; Orchestrator provides it.
+
+====================================================
+DESIGN PRINCIPLE
+====================================================
+- LLMs provide **Intelligence**.
+- AUTH provides **Identity**.
+- DATABASE provides **Memory**.
+- ORCHESTRATOR provides **Control**.
+
+All components are intentionally decoupled.
